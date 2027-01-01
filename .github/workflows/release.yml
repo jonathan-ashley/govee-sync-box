@@ -1,0 +1,40 @@
+name: Publish version
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/govee_sync_box/manifest.json
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install cryptography
+      - run: python -m unittest discover -s tests -v
+      - run: python -m compileall -q custom_components
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish matching manifest version if new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -eu
+          version="$(python -c 'import json; print(json.load(open("custom_components/govee_sync_box/manifest.json"))["version"])')"
+          if gh release view "v${version}" >/dev/null 2>&1; then
+            echo "Version already released"
+            exit 0
+          fi
+          gh release create "v${version}" --target "$COMMIT" --title "Govee Sync Box v${version}" --notes-file CHANGELOG.md

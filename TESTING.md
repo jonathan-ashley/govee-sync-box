@@ -8,3 +8,10 @@
 6. Restart HA/reload integration, interrupt Bluetooth, disconnect and reconnect proxy. State should become unavailable and recover without treating already-active inputs as new activations.
 7. Verify app coexistence (single connection limitations), active proxy connection slot use, heartbeat cadence and stability over extended viewing.
 8. After successful acceptance only, migrate existing automations from the notification workaround and verify dependencies. Keep Matter until its separate lighting functionality is reviewed.
+
+## H6604 acceptance results — 2027-01-01
+
+- Passed on Home Assistant 2026.12.4: discovery (after closing phone app), BLE power, confirmed selection of all four ports, four signal sensors, Matter power synchronisation both directions, integration reload and automatic switching persistence.
+- Passed: automatic wake and return behaviour with PlayStation 5 and Nintendo Switch. PS5 continued transmitting after Rest Mode; loss debounce tuned to 3 seconds for this installation.
+- Pending: extended normal use, HDR/refresh-rate renegotiation, forced proxy interruption, manual override and priority edge cases on hardware, standby behaviour of continuously signalling sources.
+- Confirmed: Govee Home app Bluetooth control is unavailable while the integration holds the connection; app Wi-Fi control remains functional.

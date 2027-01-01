@@ -1,8 +1,8 @@
 # Govee Sync Box
 
-Experimental local Bluetooth integration for Home Assistant. Intended for Govee AI Sync Box 2 H6604. Not affiliated with Govee.
+Local Bluetooth integration for Home Assistant. Intended for Govee AI Sync Box 2 H6604. Not affiliated with Govee.
 
-**Pre-release:** Protocol verified from H6604 hardware captures; this implementation has not yet been tested on a running Home Assistant instance or with a physical device. Keep existing controls until acceptance testing is complete.
+**Early release (0.2.0):** Tested on real H6604 hardware and Home Assistant 2026.12. Power, all four inputs, signal sensors, automatic switching with PlayStation 5 and Nintendo Switch, integration reload and Matter coexistence have been verified. Longer-term stability and additional firmware versions remain unverified.
 
 ## Features
 
@@ -12,9 +12,9 @@ Experimental local Bluetooth integration for Home Assistant. Intended for Govee 
 - Persistent active BLE connection via Home Assistant's Bluetooth integration, including compatible active Bluetooth proxies.
 - No cloud account or API key.
 
-## Install (after repository publication)
+## Install
 
-In HACS, add this repository as a custom repository (Integration), install and restart Home Assistant. Alternatively copy only `custom_components/govee_sync_box` into the Home Assistant configuration directory's `custom_components`. In Settings → Devices & Services, accept discovery or add Govee Sync Box. An active, connectable Bluetooth adapter or proxy must be in range. Do not run a competing BLE integration against the same device.
+In Home Assistant Marketplace, add this repository (Integration), install and restart Home Assistant. For older HACS installations use the custom repository option (Integration); the minimum supported Home Assistant version is 2026.12.0. Alternatively copy only `custom_components/govee_sync_box` into the Home Assistant configuration directory's `custom_components`. In Settings → Devices & Services, accept discovery or add Govee Sync Box. An active, connectable Bluetooth adapter or proxy must be in range. Do not run a competing BLE integration against the same device. If the box is not discovered or will not connect, fully close the Govee Home app on nearby phones/tablets and retry. On the tested H6604, the Govee Home app cannot connect via Bluetooth while this integration holds its active connection. App control over Wi-Fi continues to work when the box is connected to Wi-Fi.
 
 Set HDMI input names in Configure. Automatic switching is disabled by default; enable using the configuration switch or options. Configure comma-separated port numbers independently for activation (new signal takes over) and return eligibility (active alternative when the selected source loses signal). Priority must include all four ports. Recent mode prefers a newly active input and then the most recently activated still eligible input, using priority as a tie breaker. Priority mode protects a higher-priority active source. Fallback is selected when no eligible source has signal. Keep devices that transmit in standby out of the activation and/or return lists as appropriate.
 
@@ -24,9 +24,9 @@ Manual input changes cancel pending automatic switches; automatic operation resu
 
 | Model | Firmware | Status |
 | --- | --- | --- |
-| H6604 | 1.01.02 | Power, source, all signal bits verified from Bluetooth capture; integration hardware acceptance pending |
+| H6604 | 1.01.02 | Power, four inputs and four signal bits verified; automatic switching and Matter coexistence tested |
 
-Other models are not supported yet. Actual video signal presence is not necessarily the same as source-device power or sleep. Some HDMI sources maintain signal in standby. The official app uses a three-second encrypted heartbeat; this implementation initially retains that cadence for link maintenance, not status polling. Longer safe intervals and app coexistence need testing. A persistent active connection consumes a proxy connection slot and may prevent other clients connecting.
+Other models are not supported yet. Actual video signal presence is not necessarily the same as source-device power or sleep. Some HDMI sources maintain signal in standby. A PlayStation 5 can keep transmitting for several seconds after entering Rest Mode, whereas a Nintendo Switch may lose signal much sooner. The configured debounce is measured from signal change, not the source device’s sleep command. Start with 3 seconds on gain and 8 seconds on loss; decrease loss to 3 seconds if your hardware is reliable, but allow for brief HDR and refresh-rate renegotiations. The official app uses a three-second encrypted heartbeat; this implementation initially retains that cadence for link maintenance, not status polling. Longer safe intervals need testing. Bluetooth exclusivity and simultaneous Govee app Wi-Fi control were confirmed on the tested H6604. A persistent active connection consumes a proxy connection slot and may prevent other clients connecting.
 
 ## Protocol and attribution
 
@@ -34,4 +34,4 @@ See [protocol notes](PROTOCOL.md). The vendor's fixed-key AES/RC4 protocol is le
 
 ## Development
 
-Run `python -m unittest discover -s tests -v` from the repository root after installing cryptography. See [hardware acceptance checklist](TESTING.md). HACS custom repository compatibility is intended; inclusion in the default HACS catalogue is not claimed.
+Run `python -m unittest discover -s tests -v` from the repository root after installing cryptography. See [hardware acceptance checklist](TESTING.md). Installable as a custom Marketplace repository; inclusion in the default Marketplace catalogue is not claimed.
