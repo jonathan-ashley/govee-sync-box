@@ -182,3 +182,131 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         box.write_gatt_char = no_response
         with self.assertRaises(SessionError):
             await session.read_power()
+
+
+# Exercise the actual controller with only the HA/BLE boundary stubbed. The
+# test suite remains runnable without installing Home Assistant Core.
+from unittest.mock import patch, AsyncMock
+
+
+def _stub_module(name, **attributes):
+    module = types.ModuleType(name)
+    module.__dict__.update(attributes)
+    return module
+
+
+with patch.dict(sys.modules, {
+    "bleak": _stub_module("bleak"),
+    "bleak.exc": _stub_module("bleak.exc", BleakError=type("BleakError", (Exception,), {})),
+    "bleak_retry_connector": _stub_module(
+        "bleak_retry_connector", BleakClientWithServiceCache=object,
+        establish_connection=AsyncMock()),
+    "homeassistant": _stub_module("homeassistant"),
+    "homeassistant.components": _stub_module("homeassistant.components", bluetooth=object()),
+    "homeassistant.config_entries": _stub_module("homeassistant.config_entries", ConfigEntry=object),
+    "homeassistant.core": _stub_module("homeassistant.core", HomeAssistant=object, callback=lambda fn: fn),
+    "homeassistant.exceptions": _stub_module(
+        "homeassistant.exceptions", HomeAssistantError=type("HomeAssistantError", (Exception,), {})),
+}):
+    from govee_sync_box.controller import Controller
+
+
+class ControllerTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        entry = types.SimpleNamespace(
+            data={"address": "synthetic"},
+            options={"auto": True, "gain_delay": 0, "loss_delay": 0},
+            async_create_background_task=lambda hass, coro, name: asyncio.create_task(coro),
+        )
+        self.controller = c = Controller(None, entry)
+        c.available = True
+        c.power = False
+        c.source = 1
+        c.mask = c._stable = 0x80
+        async def set_source(port):
+            c._report(Update(source=port, mask=c.mask))
+        async def set_power(on):
+            c._report(Update(power=on))
+        c._session = types.SimpleNamespace(
+            set_source=AsyncMock(side_effect=set_source),
+            set_power=AsyncMock(side_effect=set_power),
+        )
+
+    async def asyncTearDown(self):
+        await self.controller.stop()
+
+    async def settle(self):
+        # Drain zero-delay debounce callbacks and the queued selection task.
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        if self.controller._auto_task is not None:
+            await self.controller._auto_task
+
+    async def test_gain_and_loss_while_off(self):
+        c = self.controller
+        c._report(Update(source=1, mask=0xc0))
+        await self.settle()
+        self.assertEqual(c.source, 2)
+        c._report(Update(source=2, mask=0x80))
+        await self.settle()
+        self.assertEqual(c.source, 1)
+        self.assertFalse(c.power)
+        c._session.set_power.assert_not_awaited()
+        self.assertEqual(c._session.set_source.await_count, 2)
+
+    async def test_external_power_changes_preserve_debounce(self):
+        c = self.controller
+        c._report(Update(mask=0xc0))
+        c._report(Update(power=True))
+        c._report(Update(power=False))
+        await self.settle()
+        self.assertEqual(c.source, 2)
+        self.assertFalse(c.power)
+
+    async def test_power_command_preserves_debounce(self):
+        c = self.controller
+        c.power = True
+        c._report(Update(mask=0xc0))
+        await c.set_power(False)
+        await self.settle()
+        self.assertEqual(c.source, 2)
+        self.assertFalse(c.power)
+        c._session.set_power.assert_awaited_once_with(False)
+
+    async def test_reconcile_while_off(self):
+        c = self.controller
+        c.source = 2
+        c._reconcile()
+        await self.settle()
+        self.assertEqual(c.source, 1)
+        c._session.set_power.assert_not_awaited()
+
+    async def test_reconcile_retains_active_source(self):
+        c = self.controller
+        c.mask = c._stable = 0xc0
+        c._reconcile()
+        await self.settle()
+        self.assertEqual(c.source, 1)
+        c._session.set_source.assert_not_awaited()
+
+    async def test_disabled_while_off(self):
+        c = self.controller
+        c.policy = Policy(enabled=False)
+        c._report(Update(mask=0xc0))
+        await self.settle()
+        c._session.set_source.assert_not_awaited()
+
+    async def test_manual_selection_cancels_pending_auto(self):
+        c = self.controller
+        c._report(Update(mask=0xc0))
+        await c.set_source(4)
+        await self.settle()
+        self.assertEqual(c.source, 4)
+        c._session.set_source.assert_awaited_once_with(4)
+
+    async def test_disconnect_cancels_pending_auto(self):
+        c = self.controller
+        c._report(Update(mask=0xc0))
+        c._invalidate()
+        await self.settle()
+        c._session.set_source.assert_not_awaited()

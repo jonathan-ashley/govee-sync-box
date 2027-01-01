@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — 2027-01-01
+
+- Fix automatic HDMI switching when the Sync Box reports lighting power off.
+- Preserve pending signal debounce across lighting power changes; do not send power commands during automatic switching.
+- Apply normal source reconciliation after reconnect regardless of lighting state.
+- Add controller-level regression tests. Real HDMI signal notification while off is confirmed; physical off-state source switching still needs acceptance testing.
+
 ## 0.2.0 — 2027-01-01
 
 First versioned, hardware-tested early release of Govee Sync Box.

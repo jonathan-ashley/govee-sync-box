@@ -112,12 +112,12 @@ class Controller:
             self.mask = update.mask
         if not self.available:
             return
-        if before[1] != self.source or before[0] != self.power:
-            # External source or power changes establish a new baseline. Never
+        if before[1] != self.source:
+            # External source changes establish a new baseline. Never
             # override a manual selection because of an older queued transition.
             self._cancel_timers()
             self._stable = self.mask
-        elif self.policy.enabled and self.power and not self._busy and self.mask != before[2]:
+        elif self.policy.enabled and not self._busy and self.mask != before[2]:
             self._schedule_debounce()
         if before != (self.power, self.source, self.mask):
             self._publish()
@@ -140,7 +140,7 @@ class Controller:
     @callback
     def _settle(self, port, active):
         self._timers.pop(port, None)
-        if not(self.available and self.power and self.policy.enabled and not self._busy):
+        if not (self.available and self.policy.enabled and not self._busy):
             return
         if self.mask is None or self._stable is None or self.source is None:
             return
@@ -173,7 +173,7 @@ class Controller:
             if pending is None:
                 return
             target, epoch = pending
-            if not (self.available and self.power and self.policy.enabled
+            if not (self.available and self.policy.enabled
                     and self._epoch == epoch and self.source != target):
                 return
             if self.mask is None or (target != self.policy.fallback
@@ -190,7 +190,7 @@ class Controller:
             await self._do_command("source", port)
 
     async def set_power(self, on):
-        self._cancel_timers()
+        # Lighting power is independent of HDMI routing and debounce.
         async with self._command_lock:
             await self._do_command("power", on)
 
@@ -198,8 +198,9 @@ class Controller:
         if not self.available or self._session is None:
             raise HomeAssistantError("Govee Sync Box is not connected")
         session = self._session
-        self._busy = True
-        self._cancel_timers()
+        if kind == "source":
+            self._busy = True
+            self._cancel_timers()
         try:
             if kind == "source":
                 if value != self.source:
@@ -212,9 +213,10 @@ class Controller:
             # A timed-out request cannot safely share a subsequent response.
             raise HomeAssistantError("Govee Sync Box command not confirmed") from err
         finally:
-            self._busy = False
-            self._stable = self.mask
-            self._cancel_timers()
+            if kind == "source":
+                self._busy = False
+                self._stable = self.mask
+                self._cancel_timers()
 
     @callback
     def set_auto(self, enabled: bool):
@@ -224,6 +226,15 @@ class Controller:
         self.hass.config_entries.async_update_entry(
             self.entry, options={**self.entry.options, "auto": enabled})
         self._publish()
+
+    @callback
+    def _reconcile(self):
+        # The power flag is lighting power, not HDMI routing availability.
+        # Never treat already-active sources as new activations on reconnect.
+        if self.available and self.mask is not None and self.source is not None:
+            target = self.policy.choose(self.mask, self.mask, self.source,
+                                        self._recency, reconcile=True)
+            self._queue_auto(target)
 
     async def _run(self):
         backoff = 2
@@ -263,12 +274,7 @@ class Controller:
                 self.available = True
                 backoff = 2
                 self._publish()
-                # Safe reconnect: do not treat already-active sources as new
-                # activations. If current input lost signal, reconcile once.
-                if self.power and self.mask is not None and self.source is not None:
-                    target = self.policy.choose(self.mask, self.mask, self.source,
-                                                self._recency, reconcile=True)
-                    self._queue_auto(target)
+                self._reconcile()
                 while not lost.is_set():
                     try:
                         await asyncio.wait_for(lost.wait(), HEARTBEAT_SECONDS)

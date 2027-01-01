@@ -2,7 +2,7 @@
 
 Local Bluetooth integration for Home Assistant. Intended for Govee AI Sync Box 2 H6604. Not affiliated with Govee.
 
-**Early release (0.2.0):** Tested on real H6604 hardware and Home Assistant 2026.12. Power, all four inputs, signal sensors, automatic switching with PlayStation 5 and Nintendo Switch, integration reload and Matter coexistence have been verified. Longer-term stability and additional firmware versions remain unverified.
+**Early release (0.2.1):** Tested on real H6604 hardware and Home Assistant 2026.12. Power, all four inputs, signal sensors, automatic switching with PlayStation 5 and Nintendo Switch, integration reload and Matter coexistence have been verified. Longer-term stability and additional firmware versions remain unverified.
 
 ## Features
 
@@ -18,7 +18,7 @@ In Home Assistant Marketplace, add this repository (Integration), install and re
 
 Set HDMI input names in Configure. Automatic switching is disabled by default; enable using the configuration switch or options. Configure comma-separated port numbers independently for activation (new signal takes over) and return eligibility (active alternative when the selected source loses signal). Priority must include all four ports. Recent mode prefers a newly active input and then the most recently activated still eligible input, using priority as a tie breaker. Priority mode protects a higher-priority active source. Fallback is selected when no eligible source has signal. Keep devices that transmit in standby out of the activation and/or return lists as appropriate.
 
-Manual input changes cancel pending automatic switches; automatic operation resumes with subsequent stable signal changes. Automatic switching never turns the box on or off. On reconnection, fresh state is read; an active selected source is retained, otherwise the policy reconciles to an eligible input or fallback. If Bluetooth is unavailable, state is unavailable, not assumed off.
+Manual input changes cancel pending automatic switches; automatic operation resumes with subsequent stable signal changes. Automatic HDMI switching is independent of the reported lighting power state, including when the box reports off; switching never sends lighting power commands. It requires an available Bluetooth connection and HDMI status. On reconnection, fresh state is read; an active selected source is retained, otherwise the policy reconciles to an eligible input or fallback. If Bluetooth is unavailable, state is unavailable, not assumed off.
 
 ## Supported hardware
 
