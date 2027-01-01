@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {"title": "Choose a Govee Sync Box", "data": {"address": "Bluetooth device"}},
+      "confirm": {"title": "Govee Sync Box discovered", "description": "Set up this H6604 using local Bluetooth?"}
+    },
+    "abort": {"already_configured": "This Sync Box is already configured.", "no_devices": "No unconfigured H6604 is reachable via Bluetooth. Check the device and your Bluetooth adapter or proxy.", "unsupported": "This model is not supported."}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HDMI and automatic switching",
+        "description": "Enter comma-separated port numbers (1–4). Leave activation or return lists empty to exclude all ports. Priority must contain all four ports in highest-first order. Signal delays prevent brief HDMI renegotiation from causing switches.",
+        "data": {
+          "name_1": "HDMI 1 name", "name_2": "HDMI 2 name", "name_3": "HDMI 3 name", "name_4": "HDMI 4 name",
+          "auto": "Enable automatic input switching", "mode": "Selection policy",
+          "activation": "Ports allowed to take over on signal gain", "returns": "Ports eligible on signal loss", "priority": "Input priority (highest first)",
+          "fallback": "Fallback input", "gain_delay": "Signal gain delay (seconds)", "loss_delay": "Signal loss delay (seconds)"
+        }
+      }
+    },
+    "error": {"invalid_ports": "Enter unique port numbers 1–4; priority must include all four.", "invalid_names": "Each HDMI input must have a non-empty, unique name."}
+  }
+}

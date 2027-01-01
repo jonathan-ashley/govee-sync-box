@@ -1,0 +1,14 @@
+{
+  "domain": "govee_sync_box",
+  "name": "Govee Sync Box",
+  "bluetooth": [{"local_name": "Govee_H6604_*", "connectable": true}],
+  "codeowners": ["@jonathan-ashley"],
+  "config_flow": true,
+  "dependencies": ["bluetooth"],
+  "documentation": "https://github.com/jonathan-ashley/govee-sync-box",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/jonathan-ashley/govee-sync-box/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

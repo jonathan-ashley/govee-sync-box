@@ -1,0 +1,10 @@
+# Hardware acceptance checklist
+
+1. Install in HA alongside existing Matter controls without changing automations. Confirm discovery, connection and all entities.
+2. Test available/unavailable and off/on; compare with device/app. Check the Matter light reports corresponding state, including changes originating in Matter.
+3. Select each of four inputs, repeat the same input, change using physical/Govee controls, verify actual source and signal sensors. Check commands while power is off separately.
+4. Test each source wake, sleep, disconnect and reconnect while another input is selected. Signal and source should update without polling. Exercise HDR/refresh rate transitions.
+5. Configure labels, activation and return eligibility, fallback and delays. Enable auto switching; verify new sources, loss, fallback, priority, manual override and no unexpected switching when disabled/off. Test simultaneous and short-lived events.
+6. Restart HA/reload integration, interrupt Bluetooth, disconnect and reconnect proxy. State should become unavailable and recover without treating already-active inputs as new activations.
+7. Verify app coexistence (single connection limitations), active proxy connection slot use, heartbeat cadence and stability over extended viewing.
+8. After successful acceptance only, migrate existing automations from the notification workaround and verify dependencies. Keep Matter until its separate lighting functionality is reviewed.
